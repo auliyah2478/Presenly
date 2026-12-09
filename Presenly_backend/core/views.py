@@ -868,11 +868,29 @@ def registrasi_wajah(request):
         )
 
     except Exception as e:
+        pesan_error = str(e).lower()
+
+        if (
+            "face could not be detected" in pesan_error
+            or "no face detected" in pesan_error
+            or "could not detect face" in pesan_error
+        ):
+            return Response(
+                {
+                    "status": "gagal",
+                    "message": (
+                        "Wajah tidak terdeteksi. Pastikan wajah "
+                        "terlihat jelas di kamera, lalu ulangi "
+                        "pengambilan gambar."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
         return Response(
             {
                 "status": "gagal",
-                "message": str(e)
+                "message": "Registrasi wajah gagal diproses. Silakan coba kembali."
             },
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
