@@ -88,6 +88,22 @@ const menuSesi =
         "menuSesi"
     );
 
+// ====================================
+// ELEMEN REKAP ABSENSI HARIAN
+// ====================================
+
+const menuRekap =
+    document.getElementById("menuRekap");
+
+const sectionRekap =
+    document.getElementById("sectionRekap");
+
+const filterTanggalRekap =
+    document.getElementById("filterTanggalRekap");
+
+const tampilkanRekapButton =
+    document.getElementById("tampilkanRekapButton");
+
 const sectionJadwal =
     document.getElementById(
         "sectionJadwal"
@@ -129,10 +145,14 @@ function sembunyikanSemuaKonten() {
         sectionJadwal.style.display =
             "none";
     }
-
+    
     if (sectionSesiAbsensi) {
         sectionSesiAbsensi.style.display =
             "none";
+    }
+
+    if (sectionRekap) {
+        sectionRekap.style.display = "none";
     }
 }
 
@@ -1002,6 +1022,222 @@ function escapeHtml(value) {
     );
 }
 
+
+// ====================================
+// REKAP ABSENSI HARIAN ADMIN
+// ====================================
+
+async function loadRekapAbsensi() {
+
+    const tanggal = filterTanggalRekap.value;
+
+    const message =
+        document.getElementById("rekapMessage");
+
+    const daftarSesi =
+        document.getElementById("rekapDaftarSesi");
+
+    if (!tanggal) {
+        message.textContent =
+            "Silakan pilih tanggal terlebih dahulu.";
+        return;
+    }
+
+    message.textContent = "Memuat data rekap...";
+    daftarSesi.innerHTML = "";
+
+    try {
+
+        const response = await fetch(
+            `${API_URL}/riwayat-absensi/rekap-harian/?tanggal=${encodeURIComponent(tanggal)}`,
+            {
+                method: "GET",
+                headers: {
+                    "Authorization": `Token ${token}`
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                data.detail ||
+                data.message ||
+                "Gagal mengambil data rekap."
+            );
+        }
+
+        const rekap = data.rekap || [];
+
+        let totalMahasiswa = 0;
+        let totalHadir = 0;
+        let totalTerlambat = 0;
+        let totalAlfa = 0;
+
+        rekap.forEach(function (sesi) {
+
+            const jumlah =
+                sesi.jumlah_kehadiran || {};
+
+            totalMahasiswa +=
+                Number(sesi.total_mahasiswa || 0);
+
+            totalHadir +=
+                Number(jumlah.HADIR || 0);
+
+            totalTerlambat +=
+                Number(jumlah.TERLAMBAT || 0);
+
+            totalAlfa +=
+                Number(jumlah.ALFA || 0);
+
+        });
+
+        document.getElementById(
+            "rekapTotalMahasiswa"
+        ).textContent = totalMahasiswa;
+
+        document.getElementById(
+            "rekapHadir"
+        ).textContent = totalHadir;
+
+        document.getElementById(
+            "rekapTerlambat"
+        ).textContent = totalTerlambat;
+
+        document.getElementById(
+            "rekapAlfa"
+        ).textContent = totalAlfa;
+
+        if (rekap.length === 0) {
+
+            daftarSesi.innerHTML = `
+                <p>
+                    Tidak ada sesi absensi
+                    pada tanggal ${escapeHtml(tanggal)}.
+                </p>
+            `;
+
+            message.textContent =
+                "Rekap berhasil dimuat.";
+
+            return;
+        }
+
+        rekap.forEach(function (sesi, index) {
+
+            const mahasiswa =
+                sesi.mahasiswa || [];
+
+            const barisMahasiswa =
+                mahasiswa.map(function (item, nomor) {
+
+                    const waktu = item.waktu_absen
+                        ? new Date(
+                            item.waktu_absen
+                        ).toLocaleString("id-ID")
+                        : "-";
+
+                    const statusLabel = {
+                        HADIR: "Hadir",
+                        TERLAMBAT: "Terlambat",
+                        ALFA: "Alfa",
+                        "BELUM ABSEN": "Belum Absen"
+                    };
+
+                    return `
+                        <tr>
+                            <td>${nomor + 1}</td>
+                            <td>${escapeHtml(item.npm)}</td>
+                            <td>${escapeHtml(item.nama)}</td>
+                            <td>${escapeHtml(item.kelas)}</td>
+                            <td>${escapeHtml(
+                                statusLabel[item.status] ||
+                                item.status
+                            )}</td>
+                            <td>${escapeHtml(waktu)}</td>
+                        </tr>
+                    `;
+
+                }).join("");
+
+            const kartuSesi =
+                document.createElement("section");
+
+            kartuSesi.className = "rekap-sesi";
+
+            kartuSesi.innerHTML = `
+                <div class="section-header">
+                    <h2>
+                        ${index + 1}.
+                        ${escapeHtml(sesi.mata_kuliah)}
+                    </h2>
+                </div>
+
+                <p>
+                    <strong>Kelas:</strong>
+                    ${escapeHtml(sesi.kelas)}
+                </p>
+
+                <p>
+                    <strong>Dosen:</strong>
+                    ${escapeHtml(sesi.dosen)}
+                </p>
+
+                <p>
+                    <strong>Waktu:</strong>
+                    ${new Date(sesi.waktu_buka).toLocaleTimeString("id-ID")}
+                    -
+                    ${new Date(sesi.waktu_tutup).toLocaleTimeString("id-ID")}
+                </p>
+
+                <p>
+                    <strong>Total Mahasiswa:</strong>
+                    ${Number(sesi.total_mahasiswa || 0)}
+                </p>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>NPM</th>
+                                <th>Nama Mahasiswa</th>
+                                <th>Kelas</th>
+                                <th>Status</th>
+                                <th>Waktu Absen</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            ${barisMahasiswa}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            daftarSesi.appendChild(kartuSesi);
+
+        });
+
+        message.textContent =
+            `Rekap berhasil dimuat. Total sesi: ${data.total_sesi}.`;
+
+    } catch (error) {
+
+        console.error(
+            "Gagal memuat rekap absensi:",
+            error
+        );
+
+        message.textContent =
+            error.message ||
+            "Terjadi kesalahan saat memuat rekap.";
+
+    }
+}
+
 setInterval(
     function () {
         if (
@@ -1086,6 +1322,61 @@ if (menuSesi) {
     );
 }
 
+
+// ====================================
+// KLIK MENU REKAP ABSENSI
+// ====================================
+
+if (menuRekap) {
+
+    menuRekap.addEventListener(
+        "click",
+        async function (event) {
+
+            event.preventDefault();
+
+            if (role !== "admin") {
+                return;
+            }
+
+            sembunyikanSemuaKonten();
+
+            if (sectionRekap) {
+                sectionRekap.style.display = "block";
+            }
+
+            judulDashboard.innerText =
+                "Rekap Absensi Harian";
+
+            window.location.hash = "rekap";
+
+            // Isi tanggal hari ini jika masih kosong
+            if (
+                filterTanggalRekap &&
+                !filterTanggalRekap.value
+            ) {
+                filterTanggalRekap.value =
+                    new Date().toLocaleDateString("en-CA");
+            }
+
+            await loadRekapAbsensi();
+        }
+    );
+}
+
+
+// ====================================
+// TOMBOL TAMPILKAN REKAP
+// ====================================
+
+if (tampilkanRekapButton) {
+
+    tampilkanRekapButton.addEventListener(
+        "click",
+        loadRekapAbsensi
+    );
+}
+
 // ====================================
 // KLIK MENU DATA MAHASISWA
 // ====================================
@@ -1124,6 +1415,7 @@ if (menuMahasiswa) {
 // ====================================
 // CEK HASH SAAT REFRESH
 // ====================================
+
 
 async function cekHalamanAktif() {
 
@@ -1168,10 +1460,39 @@ async function cekHalamanAktif() {
 
         await loadSesiAbsensi();
     }
+
+    else if (
+        hash === "#rekap" &&
+        role === "admin"
+    ) {
+
+        sembunyikanSemuaKonten();
+
+        if (sectionRekap) {
+
+            sectionRekap.style.display =
+                "block";
+        }
+
+        judulDashboard.innerText =
+            "Rekap Absensi Harian";
+
+        if (
+            filterTanggalRekap &&
+            !filterTanggalRekap.value
+        ) {
+
+            filterTanggalRekap.value =
+                new Date().toLocaleDateString("en-CA");
+        }
+
+        await loadRekapAbsensi();
+    }
 }
 
 
 cekHalamanAktif();
+
 
 /* =========================================
    MOBILE SIDEBAR MENU
@@ -1222,3 +1543,4 @@ document.addEventListener("keydown", function (event) {
         tutupSidebarMobile();
     }
 });
+

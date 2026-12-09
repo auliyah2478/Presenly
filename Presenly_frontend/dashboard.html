@@ -112,6 +112,19 @@
                 <span>Sesi Absensi</span>
             </a>
 
+            <a href="#rekap" id="menuRekap">
+    <span class="menu-icon">
+        <svg viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <path d="M8 8h8M8 12h8M8 16h5"/>
+        </svg>
+    </span>
+    <span>Rekap Absensi Harian</span>
+</a>
+
         </div>
 
         <!-- MENU KHUSUS DOSEN -->
@@ -589,6 +602,64 @@
     </section>
 
 
+<!-- ================================= -->
+<!-- REKAP ABSENSI HARIAN ADMIN -->
+<!-- ================================= -->
+
+<section
+    id="sectionRekap"
+    style="display: none;"
+>
+
+    <div class="section-header">
+        <h2>Rekap Absensi Harian</h2>
+    </div>
+
+    <div class="rekap-filter">
+        <label for="filterTanggalRekap">
+            Pilih Tanggal
+        </label>
+
+        <input
+            type="date"
+            id="filterTanggalRekap"
+        >
+
+        <button
+            type="button"
+            id="tampilkanRekapButton"
+        >
+            Tampilkan Rekap
+        </button>
+    </div>
+
+    <p id="rekapMessage" role="status"></p>
+
+    <div class="cards">
+        <div class="card">
+            <p>Total Mahasiswa</p>
+            <h2 id="rekapTotalMahasiswa">0</h2>
+        </div>
+
+        <div class="card">
+            <p>Hadir</p>
+            <h2 id="rekapHadir">0</h2>
+        </div>
+
+        <div class="card">
+            <p>Terlambat</p>
+            <h2 id="rekapTerlambat">0</h2>
+        </div>
+
+        <div class="card">
+            <p>Alfa</p>
+            <h2 id="rekapAlfa">0</h2>
+        </div>
+    </div>
+
+    <div id="rekapDaftarSesi"></div>
+
+</section>
 
     <!-- ================================= -->
     <!-- DASHBOARD DOSEN -->

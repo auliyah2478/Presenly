@@ -315,6 +315,184 @@ class RiwayatAbsensiViewSet(viewsets.ModelViewSet):
 
         return queryset.none()
 
+    
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="rekap-harian"
+    )
+    def rekap_harian(self, request):
+
+        # Ambil parameter tanggal
+        tanggal = request.query_params.get("tanggal")
+        kelas_id = request.query_params.get("kelas_id")
+        mata_kuliah_id = request.query_params.get(
+            "mata_kuliah_id"
+        )
+
+        if not tanggal:
+            return Response(
+                {
+                    "message": "Parameter tanggal wajib diisi."
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Validasi format tanggal
+        try:
+            tanggal = datetime.strptime(
+                tanggal,
+                "%Y-%m-%d"
+            ).date()
+
+        except ValueError:
+            return Response(
+                {
+                    "message": "Format tanggal harus YYYY-MM-DD."
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Ambil sesi absensi pada tanggal tersebut
+        sesi_queryset = (
+            SesiAbsensi.objects
+            .select_related(
+                "jadwal",
+                "jadwal__kelas",
+                "jadwal__mata_kuliah",
+                "jadwal__dosen"
+            )
+            .filter(waktu_buka__date=tanggal)
+            .order_by("waktu_buka")
+        )
+
+        # Batasi akses dosen
+        if request.user.is_superuser:
+            pass
+
+        elif hasattr(request.user, "dosen_profile"):
+
+            dosen = request.user.dosen_profile
+
+            sesi_queryset = sesi_queryset.filter(
+                Q(jadwal__dosen=dosen) |
+                Q(jadwal__dosen_pendamping=dosen)
+            ).distinct()
+
+        else:
+            return Response(
+                {
+                    "message": "Akses tidak diizinkan."
+                },
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        # Filter kelas
+        if kelas_id:
+            sesi_queryset = sesi_queryset.filter(
+                jadwal__kelas_id=kelas_id
+            )
+
+        # Filter mata kuliah
+        if mata_kuliah_id:
+            sesi_queryset = sesi_queryset.filter(
+                jadwal__mata_kuliah_id=mata_kuliah_id
+            )
+
+        hasil_rekap = []
+
+        for sesi in sesi_queryset:
+
+            # Buat ALFA jika sesi sudah berakhir
+            buat_alfa_sesi_berakhir(sesi)
+
+            # Ambil mahasiswa berdasarkan kelas sesi
+            mahasiswa_list = Mahasiswa.objects.filter(
+                kelas_id=sesi.jadwal.kelas_id
+            ).order_by("nama")
+
+            # Ambil riwayat absensi sesi
+            riwayat_list = RiwayatAbsensi.objects.filter(
+                sesi_absensi=sesi
+            ).select_related("mahasiswa")
+
+            riwayat_map = {
+                riwayat.mahasiswa_id: riwayat
+                for riwayat in riwayat_list
+            }
+
+            detail_mahasiswa = []
+
+            jumlah = {
+                "HADIR": 0,
+                "TERLAMBAT": 0,
+                "ALFA": 0,
+                "BELUM ABSEN": 0
+            }
+
+            for mahasiswa in mahasiswa_list:
+
+                riwayat = riwayat_map.get(
+                    mahasiswa.id
+                )
+
+                if riwayat:
+                    status_absen = riwayat.status
+                    waktu_absen = (
+                        timezone.localtime(
+                            riwayat.waktu_absen
+                        ).isoformat()
+                        if riwayat.waktu_absen
+                        else None
+                    )
+
+                else:
+                    status_absen = "BELUM ABSEN"
+                    waktu_absen = None
+
+                jumlah[status_absen] += 1
+
+                detail_mahasiswa.append(
+                    {
+                        "npm": mahasiswa.npm,
+                        "nama": mahasiswa.nama,
+                        "kelas": mahasiswa.kelas.nama_kelas,
+                        "status": status_absen,
+                        "waktu_absen": waktu_absen
+                    }
+                )
+
+            hasil_rekap.append(
+                {
+                    "id_sesi": sesi.id,
+                    "tanggal": tanggal.isoformat(),
+                    "mata_kuliah": (
+                        sesi.jadwal.mata_kuliah.nama_mata_kuliah
+                    ),
+                    "kelas": sesi.jadwal.kelas.nama_kelas,
+                    "dosen": sesi.jadwal.dosen.nama,
+                    "waktu_buka": timezone.localtime(
+                        sesi.waktu_buka
+                    ).isoformat(),
+                    "waktu_tutup": timezone.localtime(
+                        sesi.waktu_tutup
+                    ).isoformat(),
+                    "total_mahasiswa": len(detail_mahasiswa),
+                    "jumlah_kehadiran": jumlah,
+                    "mahasiswa": detail_mahasiswa
+                }
+            )
+
+        return Response(
+            {
+                "tanggal": tanggal.isoformat(),
+                "total_sesi": len(hasil_rekap),
+                "rekap": hasil_rekap
+            },
+            status=status.HTTP_200_OK
+        )
+
+
 
 # ==========================================
 # COSINE DISTANCE
