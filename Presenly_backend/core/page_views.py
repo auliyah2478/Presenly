@@ -191,6 +191,7 @@ def section_page(request, section):
 # CRUD DATA MAHASISWA
 # =====================================
 
+
 def mahasiswa_tambah(request):
     if not request.user.is_authenticated:
         return redirect("login")
@@ -202,12 +203,17 @@ def mahasiswa_tambah(request):
         form = MahasiswaForm(request.POST)
 
         if form.is_valid():
-            form.save()
+            mahasiswa = form.save()
+
             messages.success(
                 request,
                 "Data mahasiswa berhasil ditambahkan."
             )
-            return redirect("data_mahasiswa")
+
+            # Arahkan langsung ke halaman registrasi wajah
+            return redirect(
+                f"/registrasi_wajah.html?npm={mahasiswa.npm}"
+            )
 
     else:
         form = MahasiswaForm()
@@ -226,6 +232,7 @@ def mahasiswa_tambah(request):
             "role_pengguna": "Administrator",
         }
     )
+
 
 
 def mahasiswa_edit(request, pk):
