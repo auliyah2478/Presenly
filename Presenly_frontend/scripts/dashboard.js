@@ -1417,71 +1417,42 @@ if (menuMahasiswa) {
 // ====================================
 
 
+
 async function cekHalamanAktif() {
+    const hash = window.location.hash;
 
-    const hash =
-        window.location.hash;
-
-
-    if (
-        hash === "#jadwal" &&
-        role === "admin"
-    ) {
-
+    if (hash === "#jadwal" && role === "admin") {
         sembunyikanSemuaKonten();
 
         if (sectionJadwal) {
-
-            sectionJadwal.style.display =
-                "block";
+            sectionJadwal.style.display = "block";
         }
 
-        judulDashboard.innerText =
-            "Kelola Jadwal";
-
+        judulDashboard.innerText = "Kelola Jadwal";
         await loadJadwal();
     }
 
-    else if (
-        hash === "#sesi" &&
-        role === "admin"
-    ) {
-
+    else if (hash === "#sesi" && role === "admin") {
         sembunyikanSemuaKonten();
 
         if (sectionSesiAbsensi) {
-
-            sectionSesiAbsensi.style.display =
-                "block";
+            sectionSesiAbsensi.style.display = "block";
         }
 
-        judulDashboard.innerText =
-            "Sesi Absensi";
-
+        judulDashboard.innerText = "Sesi Absensi";
         await loadSesiAbsensi();
     }
 
-    else if (
-        hash === "#rekap" &&
-        role === "admin"
-    ) {
-
+    else if (hash === "#rekap" && role === "admin") {
         sembunyikanSemuaKonten();
 
         if (sectionRekap) {
-
-            sectionRekap.style.display =
-                "block";
+            sectionRekap.style.display = "block";
         }
 
-        judulDashboard.innerText =
-            "Rekap Absensi Harian";
+        judulDashboard.innerText = "Rekap Absensi Harian";
 
-        if (
-            filterTanggalRekap &&
-            !filterTanggalRekap.value
-        ) {
-
+        if (filterTanggalRekap && !filterTanggalRekap.value) {
             filterTanggalRekap.value =
                 new Date().toLocaleDateString("en-CA");
         }
@@ -1490,8 +1461,10 @@ async function cekHalamanAktif() {
     }
 }
 
-
 cekHalamanAktif();
+
+window.addEventListener("hashchange", cekHalamanAktif);
+
 
 
 /* =========================================
