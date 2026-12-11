@@ -791,10 +791,32 @@ def scan_absensi(request):
 
     except Exception as e:
 
+        pesan_error = str(e).lower()
+
+        if (
+            "face could not be detected" in pesan_error
+            or "no face" in pesan_error
+            or "face detection" in pesan_error
+        ):
+            return Response(
+                {
+                    "status": "gagal",
+                    "message": (
+                        "Wajah tidak terdeteksi. "
+                        "Silakan posisikan wajah di depan kamera "
+                        "dan coba kembali."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
         return Response(
             {
                 "status": "gagal",
-                "message": str(e)
+                "message": (
+                    "Terjadi kesalahan saat memproses wajah. "
+                    "Silakan coba kembali."
+                )
             },
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
